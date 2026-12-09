@@ -1,0 +1,19 @@
+# PlatformIO build & dependency cache
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# IDE & Editor local configs
+.vscode/
+.idea/
+*.code-workspace
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary & backup files
+*.bak
+*.tmp
+*~
