@@ -1,0 +1,10 @@
+git add .
+git commit -m "v1.0.0-prototype"
+git branch -M main
+git remote add origin https://github.com/0ADILL3/PILAR.git
+git push -u origin main
+
+git tag v1.0.0-prototype
+git push origin v1.0.0-prototype
+
+gh release create v1.0.0-prototype --title "v1.0.0-prototype" --generate-notes

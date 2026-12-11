@@ -10,6 +10,111 @@ Display_Manager display;
 Serial_Manager serial(&Serial, ' ', main_arg_reserves, MAIN_ARG_COUNT);
 Step_Runner send_cmd_task;
 
+const char *state_running(char c)
+{
+  switch (c)
+  {
+    case '0': return "STOP";
+    case '1': return "RUN";
+    default:  return "";
+  }
+}
+const char *state_pyrolysis(char c)
+{
+  switch (c)
+  {
+    case '1': return "PYRO:SPARK";
+    case '2': return "PYRO:PURGE";
+    case '3': return "PYRO:ON";
+    case '4': return "PYRO:FAIL";
+    default:  return "";
+  }
+}
+const char *state_flare(char c)
+{
+  switch (c)
+  {
+    case '1': return "FLARE:SPARK";
+    case '2': return "FLARE:PURGE";
+    case '3': return "FLARE:ON";
+    case '4': return "FLARE:FAIL";
+    case '5': return "GAS LEAK!";
+    default:  return "";
+  }
+}
+const char *state_sedimentation(char c)
+{
+  return (c == '1') ? "SED:OK" : "SED:WAIT";
+}
+const char *state_liquid(char c)
+{
+  switch (c)
+  {
+    case '1': return "DRAIN";
+    case '2': return "OIL-TRANS";
+    case '3': return "TRANS:OK";
+    default:  return "";
+  }
+}
+const char *state_pyrolysis_stop(char c)
+{
+  switch (c)
+  {
+    case '1': return "SETTLING";
+    case '2': return "PYRO:OFF";
+    default:  return "";
+  }
+}
+const char *state_distillation(char c)
+{
+  switch (c)
+  {
+    case '1': return "DIST:SPARK";
+    case '2': return "DIST:PURGE";
+    case '3': return "DIST:ON";
+    case '4': return "DIST:FAIL";
+    default:  return "";
+  }
+}
+const char *state_vapor(char c)
+{
+  switch (c)
+  {
+    case '1': return "LIGHT-FRAC";
+    case '2': return "MID-FRAC";
+    case '3': return "DONE";
+    default:  return "";
+  }
+}
+const char *status(const char *value)
+{
+  if (strlen(value) < STATE_COUNT) return "";
+
+  static char text[64];
+  text[0] = '\0';
+
+  const char *parts[STATE_COUNT] = {
+    state_running(value[STATE_RUNNING]),
+    state_pyrolysis(value[STATE_PYROLYSIS_BURNER]),
+    state_flare(value[STATE_FLARE_BURNER]),
+    state_sedimentation(value[STATE_SEDIMENTATION]),
+    state_liquid(value[STATE_LIQUID_DIRECTION]),
+    state_pyrolysis_stop(value[STATE_PYROLYSIS_STOP]),
+    state_distillation(value[STATE_DISTILLATION_BURNER]),
+    state_vapor(value[STATE_VAPOR_DIRECTION])
+  };
+
+  for (uint8_t i = 0; i < STATE_COUNT; i++)
+  {
+    if (parts[i][0] != '\0')
+    {
+      if (text[0] != '\0') strncat(text, " | ", sizeof(text) - strlen(text) - 1);
+      strncat(text, parts[i], sizeof(text) - strlen(text) - 1);
+    }
+  }
+
+  return text;
+}
 inline const char *on_off(bool value) {return value ? "ON" : "OFF";}
 inline const char *gas_1_state(bool value) {return value ? "Detected" : "Clear";}
 inline const char *gas_2_state(uint16_t value) {return (value > GAS_LEAK_MIN) ? "DANGER" : "SAFE";}
@@ -39,7 +144,8 @@ void receive_value()
 
   uint16_t sep_gas_sensor_2 = data.args[ARG_SEPARATOR_GAS_SENSOR_2].toInt();
 
-  lv_label_set_text(objects.status, data.args[ARG_STATUS].c_str());
+  const char *new_status = status(data.args[ARG_STATUS].c_str());
+  if (strcmp(lv_label_get_text(objects.status), new_status) != 0) {lv_label_set_text(objects.status, new_status);}
 
   lv_label_set_text_fmt(objects.home_pyrolysis_temp_label,         "Pyrolysis Temp      : %.2f C",             pyro_temp);
   lv_label_set_text_fmt(objects.home_separator_liquid_level_label, "Liquid Level           : %.2f %%",         sep_liquid_level);
@@ -78,11 +184,12 @@ void setup()
 
 void loop()
 {
-  send_cmd_task.run(send_cmd, INTERVAL);
   receive_value();
   
   display.update();
   ui_tick();
+
+  send_cmd_task.run(send_cmd, INTERVAL);
 
   delay(5);
 }

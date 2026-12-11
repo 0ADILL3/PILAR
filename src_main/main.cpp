@@ -169,7 +169,7 @@ void write_actuator(bool init = false)
 {
   if (!init)
   {
-    if (get_status(STATE_RUNNING) == STATE_RUN)
+    if (get_status(STATE_RUNNING) == STATE_RUNNING_RUN)
     {
       set_gas_valve(1, map((millis() % 3000), 0, 3000, 0, 100));
 
@@ -177,9 +177,9 @@ void write_actuator(bool init = false)
 
       if ((millis()) % 3000 < 500)
       {
-        set_relay(RELAY_IGNITION_MODULE_1, ON);
-        set_relay(RELAY_IGNITION_MODULE_2, ON);
-        set_relay(RELAY_IGNITION_MODULE_3, ON);
+        set_relay(RELAY_IGNITION_MODULE_1, !pyrolysis_flame_sensor_1);
+        set_relay(RELAY_IGNITION_MODULE_2, !separator_flame_sensor_2);
+        set_relay(RELAY_IGNITION_MODULE_3, !distillation_flame_sensor_3);
       }
       else
       {
@@ -188,7 +188,7 @@ void write_actuator(bool init = false)
         set_relay(RELAY_IGNITION_MODULE_3, OFF);
       }
     }
-    if (get_status(STATE_RUNNING) == STATE_STOP)
+    if (get_status(STATE_RUNNING) == STATE_RUNNING_STOP)
     {
       set_gas_valve(1, OFF);
       set_relay(RELAY_ALL, OFF);
@@ -231,8 +231,8 @@ void receive_cmd()
   home_start_button = data.args[ARG_START_BUTTON].toInt();
   home_stop_button  = data.args[ARG_STOP_BUTTON].toInt();
 
-  if (home_start_button) {set_status(STATE_RUNNING, STATE_RUN);}
-  if (home_stop_button)  {set_status(STATE_RUNNING, STATE_STOP);}
+  if (home_start_button) {set_status(STATE_RUNNING, STATE_RUNNING_RUN);}
+  if (home_stop_button)  {set_status(STATE_RUNNING, STATE_RUNNING_STOP);}
 }
 
 void send_value()
@@ -254,7 +254,6 @@ void send_value()
 void log_json()
 {
   doc.add_array("Waktu", int(millis()/1000));
-  doc.add_array("Viscosity (ADC)", separator_viscosity_sensor);
 
   (doc.save_to_file()) ? Serial.println("Data berhasil disimpan!") : Serial.println("Gagal menyimpan data!");
 }
@@ -302,11 +301,12 @@ void setup()
 void loop()
 {
   receive_cmd();
-  send_value_task.run(send_value, INTERVAL);
 
   read_sensor_task.run(read_sensor, INTERVAL);
 
   write_actuator();
+
+  send_value_task.run(send_value, INTERVAL);
 
   delay(5);
 }

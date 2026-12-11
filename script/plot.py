@@ -26,11 +26,17 @@ data = {
 data = {
     "Waktu": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],"Bukaan %": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],"Derajat": [75, 67, 60, 52, 45, 37, 30, 22, 15, 7, 0]}
 
-name = 'gas valve'
+name = 'ultrasonic'
 
 sheet = Sheets_Manager_openpyxl('../../data/data.xlsx', f'{name}')
 if not sheet.begin():
     exit()
 
-sheet.write_dict(data)
+# sheet.write_dict(data)
+data = sheet.read_dict()
+# print(data.keys())
+plt.plot(data['Waktu'], data['Ultrasonic (cm)'])
+plt.plot(data['Waktu'], data['Ultrasonic (%)'])
+plt.show()
+
 sheet.close_workbook()
