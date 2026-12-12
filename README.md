@@ -1,56 +1,523 @@
-# PILAR — Dual-ESP32 Industrial Process Control & HMI
+# ♨️ **PILAR**
+### Sistem Otomatisasi Pirolisis dan Distilasi Limbah Plastik Menjadi Fraksi Bahan Bakar dengan Kendali Katup dan Monitoring Real-Time
 
-Sistem kendali dan pemantauan terintegrasi berbasis arsitektur **Dual-ESP32-S3** untuk proses **Pyrolysis, Separator, dan Distillation**. Proyek ini dirancang agar beroperasi penuh secara *offline* dengan pemisahan tugas antara antarmuka pengguna (HMI) dan eksekusi perangkat keras (Controller).
+Sistem kendali dan pemantauan terintegrasi berbasis arsitektur **Dual-ESP32-S3** untuk proses **Pyrolysis, Separator, dan Distillation**.
 
-## Arsitektur Sistem
+PILAR dirancang untuk beroperasi sepenuhnya secara **offline**, dengan pemisahan tanggung jawab antara antarmuka pengguna (*Human-Machine Interface / HMI*) dan eksekusi perangkat keras (*Main Controller*). Kedua unit berkomunikasi melalui UART untuk pertukaran perintah operator dan telemetri proses secara real-time.
 
-1. **HMI Display (`src_disp` — ESP32-8048S050)**
-   * Menjalankan antarmuka grafis berbasis **LVGL** dan **EEZ Studio**.
-   * Mengirimkan perintah kontrol operator (`START` / `STOP`) dan menampilkan telemetri proses secara *real-time*.
-2. **Main Controller (`src_main` — ESP32-S3 DevKitC-1)**
-   * Membaca seluruh sensor lapangan (suhu, api, gas, ultrasonik, viskositas) dan mengendalikan aktuator (relay via I2C expander dan katup gas PWM).
-   * Mengirimkan paket telemetri berkala ke unit HMI melalui UART.
+---
 
-## Pemetaan Perangkat Keras (Hardware Pinout)
+## 👥 Tim Pengembang
 
-### Komunikasi Antar-Board (UART — 115200 bps)
-| Jalur | ESP32-8048S050 (`src_disp`) | ESP32-S3 DevKitC-1 (`src_main`) |
-| :--- | :--- | :--- |
-| **RX** | GPIO 44 (`UART0`) | GPIO 18 (`Serial2`) |
-| **TX** | GPIO 43 (`UART0`) | GPIO 17 (`Serial2`) |
+| Nama | NIM |
+|---|---|
+| Aril Yudatmo | 2310631160006 |
+| Hana Kamila Syawali | 2310631160058 |
+| Adill Deswal Agi Firmansyah | 2310631160002 |
 
-### Sensor & Aktuator (`src_main` — ESP32-S3 DevKitC-1)
-| Periferal | Pin GPIO | Antarmuka / Keterangan |
-| :--- | :--- | :--- |
-| **6x Thermocouple (MAX6675)** | SCK: `12`, SO: `13`, CS: `14, 15, 16, 21, 47, 48` | SPI (Pyrolysis, Condenser Pyro, Distillation, Condenser Dist) |
-| **11x Relay Aktuator (PCF8575)** | SDA: `8`, SCL: `9` (Address: `0x20`) | I2C I/O Expander (Ignition, Water Pump, Oil Valve, Oil Pump) |
-| **2x Gas Valve Servo** | Valve 1: `38`, Valve 2: `39` | PWM 50Hz (`0–100%` dipetakan ke `75°–0°`) |
-| **3x Flame Sensor** | `5`, `6`, `7` | Digital Input (*Active-LOW*) |
-| **Ultrasonic Level Sensor** | TRIG: `10`, ECHO: `11` | Tinggi tangki maksimal `40.0 cm` |
-| **Gas Sensors** | Gas 1: `1` (Digital), Gas 2: `2` (ADC1) | Deteksi gas internal & kebocoran gas (`> 500` = DANGER) |
-| **Viscosity Sensor** | `4` (ADC1) | Klasifikasi fluida (`None`, `Water`, `Oil`) |
+---
 
-## Protokol Komunikasi Serial
+## 🏗️ Arsitektur Sistem
 
-Komunikasi menggunakan paket teks berbasis pemisah spasi (`' '`) yang diakhiri karakter newline (`\n`) dan diproses oleh `Serial_Manager`:
+PILAR menggunakan pendekatan *distributed control system* sederhana dengan dua unit mikrokontroler ESP32-S3 yang memiliki tugas berbeda.
 
-* **Display $\rightarrow$ Controller (2 argumen):**
-  ```text
-  <START_BTN> <STOP_BTN>\n
+### 1. HMI Display (`src_disp`)
 
-* **Controller $\rightarrow$ Display (18 argumen):**
-  ```text
-  <STATUS> <PYRO_TEMP> <PYRO_FLAME> <PYRO_VALVE> <PYRO_PUMP> <SEP_LEVEL> <SEP_FLAME> <SEP_GAS1> <SEP_GAS2> <SEP_VISC> <OIL_V1> <OIL_V2> <OIL_PUMP> <DIST_TEMP> <DIST_FLAME> <DIST_VALVE> <DIST_PUMP> <ACTIVE_OUT>\n
+**Board:** `ESP32-S3-8048S050`
 
-## Cara Build & Upload (PlatformIO)
-1. Buka folder proyek di VS Code dengan ekstensi PlatformIO IDE
-2. Pilih environment sesuai board target pada toolbar bawah PlatformIO:env:
-   - esp32-8048s050 untuk board layar HMI.
-   - env:esp32-devkitc-v1 untuk board kontrol utama.
-3. Klik Build atau Upload.
+Bertanggung jawab terhadap interaksi operator dan visualisasi kondisi sistem.
 
-## Status Pengembangan
-* [x] Arsitektur dual-board & protokol komunikasi UART non-blocking (Serial_Manager)
-* [x] Antarmuka HMI multi-halaman berbasis LVGL & EEZ Studio
-* [x] Abstraksi pembacaan seluruh sensor dan kendali dasar aktuator
-* [ ] Implementasi mesin state (Finite State Machine) dan logika kendali proses otomatis penuh
+- Menjalankan antarmuka grafis menggunakan **LVGL**.
+- Desain antarmuka dikembangkan menggunakan **EEZ Studio**.
+- Mengirimkan perintah kontrol operator berupa `START` dan `STOP`.
+- Menerima serta menampilkan telemetri proses secara real-time.
+- Menyediakan visualisasi status sistem, sensor, dan aktuator.
+
+### 2. Main Controller (`src_main`)
+
+**Board:** `ESP32-S3 DevKitC-1`
+
+Bertanggung jawab terhadap akuisisi data sensor dan eksekusi perangkat keras.
+
+- Membaca seluruh sensor lapangan.
+- Mengendalikan aktuator melalui relay dan PWM.
+- Mengelola komunikasi UART dengan unit HMI.
+- Mengirimkan paket telemetri secara berkala.
+- Menjadi pusat eksekusi logika kendali proses.
+
+### Diagram Arsitektur
+
+```mermaid
+%% Generated by https://gitdiagram.com/0adill3/pilar
+flowchart TD
+
+subgraph group_hmi_board["HMI Display Board"]
+  node_hmi_main["HMI Firmware Loop<br/>[main.cpp]"]
+  node_display_manager["Display and Touch Driver"]
+  node_lvgl_framework["LVGL and LovyanGFX"]
+  node_ui_screens["EEZ UI Screens<br/>[screens.c]"]
+  node_ui_framework["UI Initialization<br/>[ui.c]"]
+  node_ui_actions["Button Actions<br/>[actions.cpp]"]
+  node_ui_vars["UI Flow Variables<br/>[vars.cpp]"]
+  node_ui_styles["UI Styles<br/>[styles.c]"]
+  node_ui_assets["UI Fonts and Images"]
+end
+
+subgraph group_controller_board["Main Controller Board"]
+  node_controller_main["Controller Firmware Loop<br/>[main.cpp]"]
+end
+
+subgraph group_shared_libraries["Shared Firmware Libraries"]
+  node_config_protocol["Pins and UART Protocol<br/>[config.h]"]
+  node_serial_manager["Serial Packet Manager<br/>[Serial_Manager.cpp]"]
+  node_step_runner["Non-blocking Step Timer<br/>[Step_Runner.cpp]"]
+  node_json_manager["JSON Configuration Manager<br/>[JSON_Manager.cpp]"]
+  node_littlefs_store[("LittleFS Flash Storage")]
+end
+
+subgraph group_field_hardware["Field Hardware"]
+  node_field_devices["Sensors and Actuators"]
+end
+
+node_operator(("Plant Operator"))
+
+node_operator -->|"presses START STOP"| node_ui_screens
+node_ui_screens -->|"registers button callbacks"| node_ui_actions
+node_ui_actions -->|"sets button variables"| node_ui_vars
+node_hmi_main -->|"initializes and ticks UI"| node_ui_framework
+node_ui_framework -->|"creates screens"| node_ui_screens
+node_ui_screens -->|"applies screen styles"| node_ui_styles
+node_ui_screens -->|"uses fonts images"| node_ui_assets
+node_hmi_main -->|"begins and updates display"| node_display_manager
+node_display_manager -->|"drives LVGL display"| node_lvgl_framework
+node_hmi_main -->|"reads commands writes telemetry"| node_ui_vars
+node_hmi_main -->|"parses incoming packets"| node_serial_manager
+node_hmi_main -->|"schedules periodic sends"| node_step_runner
+node_hmi_main -->|"uses pins and protocol"| node_config_protocol
+node_hmi_main -->|"sends START STOP UART"| node_controller_main
+node_controller_main -->|"returns telemetry UART"| node_hmi_main
+node_controller_main -->|"sends receives packets"| node_serial_manager
+node_controller_main -->|"uses non-blocking timing"| node_step_runner
+node_controller_main -->|"uses pins and protocol"| node_config_protocol
+node_controller_main -->|"reads sensors drives actuators"| node_field_devices
+node_controller_main -.->|"loads JSON configuration"| node_json_manager
+node_json_manager -->|"persists JSON files"| node_littlefs_store
+
+click node_hmi_main "https://github.com/0adill3/pilar/blob/main/src_disp/main.cpp"
+click node_display_manager "https://github.com/0adill3/pilar/blob/main/src_disp/Display_Manager.cpp"
+click node_ui_screens "https://github.com/0adill3/pilar/blob/main/src_disp/ui/screens.c"
+click node_ui_framework "https://github.com/0adill3/pilar/blob/main/src_disp/ui/ui.c"
+click node_ui_actions "https://github.com/0adill3/pilar/blob/main/src_disp/ui/actions.cpp"
+click node_ui_vars "https://github.com/0adill3/pilar/blob/main/src_disp/ui/vars.cpp"
+click node_ui_styles "https://github.com/0adill3/pilar/blob/main/src_disp/ui/styles.c"
+click node_ui_assets "https://github.com/0adill3/pilar/tree/main/src_disp/ui"
+click node_controller_main "https://github.com/0adill3/pilar/blob/main/src_main/main.cpp"
+click node_config_protocol "https://github.com/0adill3/pilar/blob/main/include/config.h"
+click node_serial_manager "https://github.com/0adill3/pilar/blob/main/lib/Serial_Manager/src/Serial_Manager.cpp"
+click node_step_runner "https://github.com/0adill3/pilar/blob/main/lib/Step_Runner/src/Step_Runner.cpp"
+click node_json_manager "https://github.com/0adill3/pilar/blob/main/lib/JSON_Manager/src/JSON_Manager.cpp"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_hmi_main,node_display_manager,node_lvgl_framework,node_ui_screens,node_ui_framework,node_ui_actions,node_ui_vars,node_ui_styles,node_ui_assets toneBlue
+class node_controller_main toneAmber
+class node_config_protocol,node_serial_manager,node_step_runner,node_json_manager,node_littlefs_store toneMint
+class node_field_devices toneRose
+class node_operator toneIndigo
+```
+
+---
+
+## 🔌 Hardware Configuration
+
+### 1. Komunikasi Antar-Board
+
+Komunikasi antara HMI dan Main Controller menggunakan UART dengan konfigurasi berikut:
+
+| Parameter | Konfigurasi |
+|---|---|
+| Interface | UART |
+| Baud Rate | 115200 bps |
+| HMI Board | ESP32-S3-8048S050 |
+| Controller Board | ESP32-S3 DevKitC-1 |
+| Data Format | ASCII Text |
+| Delimiter | Space (` `) |
+| Terminator | Newline (`\n`) |
+
+**UART Pin Mapping**
+
+| Jalur | ESP32-S3-8048S050 (`src_disp`) | ESP32-S3 DevKitC-1 (`src_main`) |
+|---|---|---|
+| RX | GPIO 44 (`UART0`) | GPIO 18 (`Serial2`) |
+| TX | GPIO 43 (`UART0`) | GPIO 17 (`Serial2`) |
+
+### 2. Sensor dan Aktuator
+
+Seluruh sensor dan aktuator lapangan terhubung ke Main Controller.
+
+#### Temperature Monitoring
+
+Menggunakan enam modul MAX6675 untuk akuisisi temperatur berbasis thermocouple.
+
+| Parameter | Konfigurasi |
+|---|---|
+| Sensor | MAX6675 |
+| Jumlah | 6 unit |
+| Interface | SPI |
+| SCK | GPIO 12 |
+| SO / MISO | GPIO 13 |
+
+| Channel | CS Pin | Parameter |
+|---|---:|---|
+| Temperature 1 | GPIO 14 | Pyrolysis Temp |
+| Temperature 2 | GPIO 15 | Pyrolysis Condenser Inlet |
+| Temperature 3 | GPIO 16 | Pyrolysis Condenser Outlet |
+| Temperature 4 | GPIO 21 | Distillation Temp |
+| Temperature 5 | GPIO 47 | Distillation Condenser Inlet |
+| Temperature 6 | GPIO 48 | Distillation Condenser Outlet |
+
+#### Relay Actuator Control
+
+Menggunakan PCF8575 sebagai I/O expander untuk memperluas jumlah output digital.
+
+| Parameter | Konfigurasi |
+|---|---|
+| Module | PCF8575 |
+| Jumlah Output | 11 Relay |
+| Interface | I2C |
+| SDA | GPIO 8 |
+| SCL | GPIO 9 |
+| I2C Address | `0x20` |
+
+Aktuator yang dikendalikan meliputi:
+
+| Aktuator | Tegangan Kerja |
+|---|---|
+| Ignition Module | 3.3 V |
+| Water Pump | 12 V |
+| Oil Pump | 12 V |
+| Oil Valve | 12 V |
+
+#### Gas Valve Control
+
+Menggunakan dua servo sebagai aktuator katup gas dengan sinyal PWM.
+
+| Parameter | Konfigurasi |
+|---|---|
+| Jumlah | 2 unit |
+| Gas Valve 1 | GPIO 38 |
+| Gas Valve 2 | GPIO 39 |
+| PWM Frequency | 50 Hz |
+| Input Range | 0–100% |
+| Servo Angle | 75°–0° |
+
+#### Flame Detection
+
+Menggunakan tiga flame sensor dengan keluaran digital.
+
+| Parameter | Konfigurasi |
+|---|---|
+| Jumlah | 3 unit |
+| Interface | Digital Input |
+| Flame Sensor 1 | GPIO 5 |
+| Flame Sensor 2 | GPIO 6 |
+| Flame Sensor 3 | GPIO 7 |
+| Logic | Active-LOW |
+
+#### Ultrasonic Level Monitoring
+
+Digunakan untuk mengukur ketinggian fluida dalam tangki separator.
+
+| Parameter | Konfigurasi |
+|---|---|
+| TRIG | GPIO 10 |
+| ECHO | GPIO 11 |
+| Maximum Tank Height | 40.0 cm |
+
+#### Gas Detection
+
+Menggunakan dua kanal sensor gas untuk pemantauan kondisi gas internal dan indikasi kebocoran.
+
+| Sensor | GPIO | Interface |
+|---|---:|---|
+| Gas Sensor 1 | GPIO 1 | Digital Input |
+| Gas Sensor 2 | GPIO 2 | ADC1 |
+
+**Threshold Detection:**
+
+- Nilai `ppm > 500` diklasifikasikan sebagai `DANGER`.
+
+#### Viscosity / Fluid Classification
+
+Digunakan untuk klasifikasi fluida berdasarkan karakteristik sensor.
+
+| Parameter | Konfigurasi |
+|---|---|
+| GPIO | GPIO 4 |
+| Interface | ADC1 |
+| Output Classification | `None`, `Water`, `Oil` |
+
+---
+
+## 🔄 Serial Communication Protocol
+
+Komunikasi data antar-board menggunakan protokol berbasis teks ASCII dengan pemisah spasi dan karakter newline sebagai terminator paket.
+
+Pengelolaan komunikasi diimplementasikan melalui modul `Serial_Manager` dengan pendekatan non-blocking.
+
+### 1. HMI → Main Controller
+
+Digunakan untuk mengirimkan perintah operator.
+
+**Format paket:**
+
+```text
+<START_BUTTON> <STOP_BUTTON>\n
+```
+
+| Field | Keterangan |
+|---|---|
+| `START_BUTTON` | Perintah mulai proses |
+| `STOP_BUTTON` | Perintah berhenti proses |
+
+### 2. Main Controller → HMI
+
+Digunakan untuk mengirimkan telemetri dan status aktuator.
+
+**Format paket:**
+
+```text
+<STATUS> <PYROLYSIS_TEMP> <PYROLYSIS_FLAME_SENSOR_1> <PYROLYSIS_GAS_VALVE_1> <PYROLYSIS_WATER_PUMP_1> <SEPARATOR_LIQUID_LEVEL> <SEPARATOR_FLAME_SENSOR_2> <SEPARATOR_GAS_SENSOR_1> <SEPARATOR_GAS_SENSOR_2> <SEPARATOR_VISCOSITY_SENSOR> <SEPARATOR_OIL_VALVE_1> <SEPARATOR_OIL_VALVE_2> <SEPARATOR_OIL_PUMP> <DISTILLATION_TEMP> <DISTILLATION_FLAME_SENSOR_3> <DISTILLATION_GAS_VALVE_2> <DISTILLATION_WATER_PUMP_2> <DISTILLATION_ACTIVE_OUTPUT>\n
+```
+
+| No. | Field | Keterangan |
+|---:|---|---|
+| 1 | `STATUS` | Status sistem |
+| 2 | `PYROLYSIS_TEMP` | Data temperatur pyrolysis |
+| 3 | `PYROLYSIS_FLAME_SENSOR_1` | Status flame sensor pyrolysis |
+| 4 | `PYROLYSIS_GAS_VALVE_1` | Status katup pyrolysis |
+| 5 | `PYROLYSIS_WATER_PUMP_1` | Status pompa pyrolysis |
+| 6 | `SEPARATOR_LIQUID_LEVEL` | Level fluida separator |
+| 7 | `SEPARATOR_FLAME_SENSOR_2` | Status flame sensor flare |
+| 8 | `SEPARATOR_GAS_SENSOR_1` | Status gas sensor dalam |
+| 9 | `SEPARATOR_GAS_SENSOR_2` | Data gas sensor luar |
+| 10 | `SEPARATOR_VISCOSITY_SENSOR` | Klasifikasi fluida |
+| 11 | `SEPARATOR_OIL_VALVE_1` | Status oil valve 1 |
+| 12 | `SEPARATOR_OIL_VALVE_2` | Status oil valve 2 |
+| 13 | `SEPARATOR_OIL_PUMP` | Status oil pump |
+| 14 | `DISTILLATION_TEMP` | Data temperatur distillation |
+| 15 | `DISTILLATION_FLAME_SENSOR_3` | Status flame sensor distillation |
+| 16 | `DISTILLATION_GAS_VALVE_2` | Status katup distillation |
+| 17 | `DISTILLATION_WATER_PUMP_2` | Status pompa distillation |
+| 18 | `DISTILLATION_ACTIVE_OUTPUT` | Informasi output aktif |
+
+---
+
+## 💻 Software Architecture
+
+| Komponen | Teknologi |
+|---|---|
+| Main Controller | ESP32-S3 |
+| HMI Display | ESP32-S3-8048S050 |
+| HMI Framework | LVGL |
+| UI Development | EEZ Studio |
+| Firmware Development | PlatformIO |
+| Programming Language | C/C++ |
+| Inter-Board Communication | UART |
+| I/O Expansion | PCF8575 |
+| Temperature Acquisition | MAX6675 |
+| Actuator Control | PWM / Relay |
+
+---
+
+## 📁 Project Structure
+
+Repository PILAR disusun menggunakan pendekatan modular untuk memisahkan konfigurasi sistem, library pendukung, antarmuka HMI, firmware kontrol utama, dan kebutuhan pengujian.
+
+```text
+PILAR/
+│
+├── include/
+│   ├── config.h
+│   └── README
+│
+├── lib/
+│   ├── JSON_Manager/
+│   │   ├── examples/
+│   │   │   └── JSON_Manager_Basic/
+│   │   │       └── JSON_Manager.ino
+│   │   ├── src/
+│   │   │   ├── JSON_Manager.cpp
+│   │   │   └── JSON_Manager.h
+│   │   ├── library.properties
+│   │   └── README.md
+│   │
+│   ├── Serial_Manager/
+│   │   ├── examples/
+│   │   │   └── Basic_Serial/
+│   │   │       └── Basic_Serial.ino
+│   │   ├── src/
+│   │   │   ├── Serial_Manager.cpp
+│   │   │   └── Serial_Manager.h
+│   │   ├── library.properties
+│   │   └── README.md
+│   │
+│   ├── Step_Runner/
+│   │   ├── examples/
+│   │   │   └── Basic_Step_Runner/
+│   │   │       └── Basic_Step_Runner.ino
+│   │   ├── src/
+│   │   │   ├── Step_Runner.cpp
+│   │   │   └── Step_Runner.h
+│   │   ├── library.properties
+│   │   └── README.md
+│   │
+│   └── README
+│
+├── script/
+│   ├── plot.py
+│   └── release.txt
+│
+├── src_disp/
+│   ├── ui/
+│   │   ├── .eez-project-build
+│   │   ├── actions.cpp
+│   │   ├── actions.h
+│   │   ├── fonts.h
+│   │   ├── images.c
+│   │   ├── images.h
+│   │   ├── screens.c
+│   │   ├── screens.h
+│   │   ├── structs.h
+│   │   ├── styles.c
+│   │   ├── styles.h
+│   │   ├── ui.c
+│   │   ├── ui.h
+│   │   ├── vars.cpp
+│   │   └── vars.h
+│   │
+│   ├── Display_Manager.cpp
+│   ├── Display_Manager.h
+│   ├── lv_conf.h
+│   └── main.cpp
+│
+├── src_main/
+│   └── main.cpp
+│
+├── test/
+│   └── README
+│
+├── .gitignore
+├── README.md
+└── platformio.ini
+```
+
+### Directory Description
+
+| Directory | Description |
+|---|---|
+| `include/` | Konfigurasi global dan definisi parameter sistem melalui `config.h`. |
+| `lib/` | Kumpulan custom library yang digunakan oleh firmware. |
+| `lib/JSON_Manager/` | Modul pengelolaan data JSON. |
+| `lib/Serial_Manager/` | Modul komunikasi serial antar-board. |
+| `lib/Step_Runner/` | Modul eksekusi urutan langkah proses (*step-based execution*). |
+| `script/` | Script pendukung, visualisasi data, dan informasi release. |
+| `src_disp/` | Firmware HMI, pengelolaan display, serta integrasi LVGL dan EEZ Studio. |
+| `src_disp/ui/` | Source code antarmuka grafis hasil pengembangan EEZ Studio. |
+| `src_main/` | Firmware Main Controller untuk akuisisi sensor dan kendali aktuator. |
+| `test/` | Dokumentasi dan kebutuhan pengujian sistem. |
+
+### 🧩 Custom Libraries
+
+PILAR menggunakan tiga library internal untuk mendukung modularitas dan pemisahan fungsi perangkat lunak.
+
+| Library | Fungsi |
+|---|---|
+| `JSON_Manager` | Abstraksi pengelolaan dan pemrosesan data berformat JSON. |
+| `Serial_Manager` | Pengelolaan komunikasi serial dan pertukaran data antar-board. |
+| `Step_Runner` | Pengelolaan eksekusi proses berdasarkan urutan langkah (*step sequence*). |
+
+Setiap library memiliki direktori `src/` untuk implementasi kode, `examples/` untuk contoh penggunaan, serta `library.properties` sebagai metadata library.
+
+---
+
+## 🛠️ Build & Upload
+
+Proyek dikembangkan menggunakan **Visual Studio Code** dengan ekstensi **PlatformIO IDE**.
+
+### Requirements
+
+- Visual Studio Code
+- PlatformIO IDE
+- ESP32 PlatformIO Platform
+- Library LVGL dan dependensi EEZ Studio
+- Library sensor dan aktuator yang digunakan dalam firmware
+
+### Build Instructions
+
+1. Clone repository PILAR.
+2. Buka folder proyek menggunakan Visual Studio Code.
+3. Pastikan ekstensi PlatformIO IDE telah terpasang.
+4. Pilih environment sesuai board yang akan digunakan.
+
+| Target | PlatformIO Environment |
+|---|---|
+| HMI Display | `esp32-s3-8048s050` |
+| Main Controller | `esp32-s3-devkit-c-v1` |
+
+5. Jalankan proses **Build** untuk melakukan kompilasi firmware.
+6. Hubungkan board melalui USB.
+7. Pilih **Upload** untuk mengunggah firmware ke masing-masing board.
+
+**Penting:** Firmware HMI dan Main Controller dikompilasi serta diunggah secara terpisah.
+
+---
+
+## 🚧 Development Status
+
+| Fitur | Status |
+|---|---|
+| Dual-board architecture | [x] Implemented |
+| UART communication | [x] Implemented |
+| Non-blocking Serial Manager | [x] Implemented |
+| LVGL & EEZ Studio HMI | [x] Implemented |
+| Multi-page HMI interface | [x] Implemented |
+| Sensor acquisition abstraction | [x] Implemented |
+| Basic actuator control | [x] Implemented |
+| Finite State Machine (FSM) | [ ] In Progress |
+| Automated process control | [ ] Pending |
+| Full system integration testing | [ ] Pending |
+
+---
+
+## ⚠️ Safety Instructions
+
+PILAR melibatkan proses termal dan penanganan uap hidrokarbon yang memiliki potensi bahaya kebakaran, tekanan, serta paparan gas berbahaya.
+
+Beberapa aspek keselamatan yang perlu diperhatikan:
+
+- Pemantauan temperatur pada setiap tahapan proses.
+- Deteksi kondisi api dan indikasi kebocoran gas.
+- Pengendalian aktuator berdasarkan kondisi operasional.
+- Pencegahan akumulasi tekanan berlebih.
+- Penyediaan mekanisme emergency shutdown yang independen.
+- Penggunaan proteksi listrik dan mekanis yang sesuai.
+
+**Catatan:** Sistem monitoring dan firmware kontrol bukan pengganti sistem proteksi keselamatan independen. Implementasi fisik harus melalui pengujian dan validasi keselamatan sebelum pengoperasian.
+
+---
+
+## 📖 Project Overview
+
+**PILAR** mengintegrasikan sistem kendali tertanam, akuisisi data sensor, aktuasi, dan antarmuka monitoring dalam satu platform otomatisasi berbasis dua mikrokontroler ESP32-S3.
+
+Pemisahan antara HMI dan Main Controller memungkinkan pengelolaan antarmuka pengguna tanpa membebani eksekusi perangkat keras secara langsung.
+
+**PILAR — Pyrolysis, Separator, and Distillation Automation System.**
+
+*Embedded Systems • Industrial Automation • Process Control • Real-Time Monitoring*
