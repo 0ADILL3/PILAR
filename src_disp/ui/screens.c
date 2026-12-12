@@ -178,7 +178,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 20, 30);
                                     lv_obj_set_size(obj, 320, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Pyrolysis Temp          : 350 C");
+                                    lv_label_set_text_static(obj, "Pyrolysis Temp      : 0.00 C");
                                 }
                                 {
                                     // Home_Separator_Liquid_Level_Label
@@ -187,7 +187,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 366, 90);
                                     lv_obj_set_size(obj, 320, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Liquid Level                  : 70%");
+                                    lv_label_set_text_static(obj, "Liquid Level           : 0.00 %");
                                 }
                                 {
                                     // Home_Distillation_Temp_Label
@@ -196,7 +196,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 20, 90);
                                     lv_obj_set_size(obj, 320, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Distillation Temp      : 150 C");
+                                    lv_label_set_text_static(obj, "Distillation Temp  : 0.00 C");
                                 }
                                 {
                                     // Home_Separator_Gas_Sensor_2_Label
@@ -205,7 +205,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 366, 30);
                                     lv_obj_set_size(obj, 320, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Gas Leak   : 300 ppm (SAFE)");
+                                    lv_label_set_text_static(obj, "Gas Leak : 0 ppm (SAFE)");
                                 }
                             }
                         }
@@ -273,7 +273,7 @@ void create_screen_main() {
                                                     lv_obj_set_pos(obj, 44, 62);
                                                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                                     lv_obj_set_style_text_font(obj, &lv_font_montserrat_32, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                                    lv_label_set_text_static(obj, "350 C");
+                                                    lv_label_set_text_static(obj, "0 C");
                                                 }
                                             }
                                         }
@@ -310,7 +310,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 15);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Flame Sensor                 : ON");
+                                    lv_label_set_text_static(obj, "Flame Sensor                 : OFF");
                                 }
                                 {
                                     // Pyrolysis_Water_Pump_1_Label
@@ -319,7 +319,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 90);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Water Pump                   : ON");
+                                    lv_label_set_text_static(obj, "Water Pump                   : OFF");
                                 }
                                 {
                                     // Pyrolysis_Gas_Valve_1_Label
@@ -329,7 +329,7 @@ void create_screen_main() {
                                     lv_obj_set_size(obj, 360, 120);
                                     add_style_label_1_card(obj);
                                     lv_obj_set_style_bg_grad_color(obj, lv_color_hex(0xff6d00), LV_PART_MAIN | LV_STATE_DEFAULT);
-                                    lv_label_set_text_static(obj, "Gas Valve                        : 60%");
+                                    lv_label_set_text_static(obj, "Gas Valve                      : 0.00 %");
                                     {
                                         lv_obj_t *parent_obj = obj;
                                         {
@@ -375,7 +375,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 15);
                                     lv_obj_set_size(obj, 280, 280);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Liquid Level 70%");
+                                    lv_label_set_text_static(obj, "Liquid Level 0.00 %");
                                     {
                                         lv_obj_t *parent_obj = obj;
                                         {
@@ -411,7 +411,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 210, 15);
                                     lv_obj_set_size(obj, 165, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Flame ON");
+                                    lv_label_set_text_static(obj, "Flame OFF");
                                 }
                                 {
                                     // Separator_Gas_Sensor_1_Label
@@ -420,7 +420,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 15);
                                     lv_obj_set_size(obj, 180, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Gas Detected");
+                                    lv_label_set_text_static(obj, "Inner Gas Clear");
                                 }
                                 {
                                     // Separator_Gas_Sensor_2_Label
@@ -429,7 +429,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 75);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Gas Leak        : 300 ppm (SAFE)");
+                                    lv_label_set_text_static(obj, "Gas Leak : 0 ppm (SAFE)");
                                 }
                                 {
                                     // Separator_Viscosity_Sensor_Label
@@ -438,7 +438,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 135);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Viscosity Detect           : Oil");
+                                    lv_label_set_text_static(obj, "Viscosity Detect           : None");
                                 }
                                 {
                                     // Separator_Oil_Valve_1_Label
@@ -447,7 +447,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 195);
                                     lv_obj_set_size(obj, 190, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Drain Valve ON");
+                                    lv_label_set_text_static(obj, "Drain Valve OFF");
                                 }
                                 {
                                     // Separator_Oil_Valve_2_Label
@@ -456,7 +456,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 215, 195);
                                     lv_obj_set_size(obj, 160, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Oil Valve ON");
+                                    lv_label_set_text_static(obj, "Oil Valve OFF");
                                 }
                                 {
                                     // Separator_Oil_Pump_Label
@@ -465,7 +465,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 255);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Transfer Pump ON");
+                                    lv_label_set_text_static(obj, "Transfer Pump OFF");
                                 }
                             }
                         }
@@ -519,7 +519,7 @@ void create_screen_main() {
                                                     lv_obj_set_pos(obj, 47, 67);
                                                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                                     lv_obj_set_style_text_font(obj, &lv_font_montserrat_32, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                                    lv_label_set_text_static(obj, "150 C");
+                                                    lv_label_set_text_static(obj, "0 C");
                                                 }
                                             }
                                         }
@@ -556,7 +556,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 15);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Flame Sensor                 : ON");
+                                    lv_label_set_text_static(obj, "Flame Sensor                 : OFF");
                                 }
                                 {
                                     // Distillation_Water_Pump_2_label
@@ -565,7 +565,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 75);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Water Pump                   : ON");
+                                    lv_label_set_text_static(obj, "Water Pump                   : OFF");
                                 }
                                 {
                                     // Distillation_Gas_Valve_2_Label
@@ -575,7 +575,7 @@ void create_screen_main() {
                                     lv_obj_set_size(obj, 360, 100);
                                     add_style_label_1_card(obj);
                                     lv_obj_set_style_bg_grad_color(obj, lv_color_hex(0xff6d00), LV_PART_MAIN | LV_STATE_DEFAULT);
-                                    lv_label_set_text_static(obj, "Gas Valve                        : 60%");
+                                    lv_label_set_text_static(obj, "Gas Valve                      : 0.00 %");
                                     {
                                         lv_obj_t *parent_obj = obj;
                                         {
@@ -594,7 +594,7 @@ void create_screen_main() {
                                     lv_obj_set_pos(obj, 15, 250);
                                     lv_obj_set_size(obj, 360, 48);
                                     add_style_label_1_card(obj);
-                                    lv_label_set_text_static(obj, "Active Output: Fraksi Ringan");
+                                    lv_label_set_text_static(obj, "Active Output: None");
                                 }
                             }
                         }
@@ -657,7 +657,7 @@ void create_screen_main() {
                     lv_obj_set_style_anim_speed(obj, 100, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_text_decor(obj, LV_TEXT_DECOR_NONE, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_text_line_space(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "RUN | PYRO:SPARK | FLARE:SPARK");
+                    lv_label_set_text_static(obj, "IDLE");
                 }
             }
         }

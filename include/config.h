@@ -88,8 +88,9 @@ enum Disp_States : uint8_t
 
   STATE_COUNT,
 
-  STATE_RUNNING_STOP                 = 0,
+  STATE_RUNNING_IDLE                 = 0,
   STATE_RUNNING_RUN                  = 1,
+  STATE_RUNNING_STOP                 = 2,
   
   STATE_PYROLYSIS_IDLE               = 0,
   STATE_PYROLYSIS_SPARKING           = 1,
@@ -104,8 +105,9 @@ enum Disp_States : uint8_t
   STATE_FLARE_FAILURE                = 4,
   STATE_FLARE_GAS_LEAK_DANGER        = 5,
 
-  STATE_SEDIMENTATION_WAITING        = 0,
-  STATE_SEDIMENTATION_COMPLETE       = 1,
+  STATE_SEDIMENTATION_IDLE           = 0,
+  STATE_SEDIMENTATION_WAITING        = 1,
+  STATE_SEDIMENTATION_COMPLETE       = 2,
 
   STATE_LIQUID_IDLE                  = 0,
   STATE_LIQUID_WATER_DRAIN           = 1,

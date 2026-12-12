@@ -188,7 +188,7 @@ void write_actuator(bool init = false)
         set_relay(RELAY_IGNITION_MODULE_3, OFF);
       }
     }
-    if (get_status(STATE_RUNNING) == STATE_RUNNING_STOP)
+    if ((get_status(STATE_RUNNING) == STATE_RUNNING_IDLE) || (get_status(STATE_RUNNING) == STATE_RUNNING_STOP))
     {
       set_gas_valve(1, OFF);
       set_relay(RELAY_ALL, OFF);

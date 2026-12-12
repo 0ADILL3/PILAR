@@ -10,12 +10,53 @@ Display_Manager display;
 Serial_Manager serial(&Serial, ' ', main_arg_reserves, MAIN_ARG_COUNT);
 Step_Runner send_cmd_task;
 
+float    pyrolysis_temp                     = 0.00f;
+bool     pyrolysis_flame_sensor_1           = false;
+float    pyrolysis_gas_valve_1              = 0.00f;
+bool     pyrolysis_water_pump_1             = false;
+
+float    separator_liquid_level             = 0.00f;
+bool     separator_flame_sensor_2           = false;
+bool     separator_gas_sensor_1             = false;
+uint16_t separator_gas_sensor_2             = 0;
+uint16_t separator_viscosity_sensor         = 0;
+bool     separator_oil_valve_1              = false;
+bool     separator_oil_valve_2              = false;
+bool     separator_oil_pump                 = false;
+
+float    distillation_temp                  = 0.00f;
+bool     distillation_flame_sensor_3        = false;
+float    distillation_gas_valve_2           = 0.00f;
+bool     distillation_water_pump_2          = false;
+uint8_t  distillation_active_output         = 0;
+
+float    last_pyrolysis_temp                = 0.00f;
+bool     last_pyrolysis_flame_sensor_1      = false;
+float    last_pyrolysis_gas_valve_1         = 0.00f;
+bool     last_pyrolysis_water_pump_1        = false;
+
+float    last_separator_liquid_level        = 0.00f;
+bool     last_separator_flame_sensor_2      = false;
+bool     last_separator_gas_sensor_1        = false;
+uint16_t last_separator_gas_sensor_2        = 0;
+uint16_t last_separator_viscosity_sensor    = 0;
+bool     last_separator_oil_valve_1         = false;
+bool     last_separator_oil_valve_2         = false;
+bool     last_separator_oil_pump            = false;
+
+float    last_distillation_temp             = 0.00f;
+bool     last_distillation_flame_sensor_3   = false;
+float    last_distillation_gas_valve_2      = 0.00f;
+bool     last_distillation_water_pump_2     = false;
+uint8_t  last_distillation_active_output    = 0;
+
 const char *state_running(char c)
 {
   switch (c)
   {
-    case '0': return "STOP";
+    case '0': return "IDLE";
     case '1': return "RUN";
+    case '2': return "STOP";
     default:  return "";
   }
 }
@@ -44,7 +85,12 @@ const char *state_flare(char c)
 }
 const char *state_sedimentation(char c)
 {
-  return (c == '1') ? "SED:OK" : "SED:WAIT";
+  switch (c)
+  {
+    case '1': return "SED:WAIT";
+    case '2': return "SED:OK";
+    default:  return "";
+  }
 }
 const char *state_liquid(char c)
 {
@@ -86,7 +132,7 @@ const char *state_vapor(char c)
     default:  return "";
   }
 }
-const char *status(const char *value)
+const char *states(const char *value)
 {
   if (strlen(value) < STATE_COUNT) return "";
 
@@ -130,47 +176,94 @@ void receive_value()
 {
   const Parsed_Args &data = serial.get_args();
   if (!data.available || data.arg_count < MAIN_ARG_COUNT) return;
+  
+  pyrolysis_temp                     = data.args[ARG_PYROLYSIS_TEMP].toFloat();
+  pyrolysis_flame_sensor_1           = data.args[ARG_PYROLYSIS_FLAME_SENSOR_1].toInt();
+  pyrolysis_gas_valve_1              = data.args[ARG_PYROLYSIS_GAS_VALVE_1].toFloat();
+  pyrolysis_water_pump_1             = data.args[ARG_PYROLYSIS_WATER_PUMP_1].toInt();
+  separator_liquid_level             = data.args[ARG_SEPARATOR_LIQUID_LEVEL].toFloat();
+  separator_flame_sensor_2           = data.args[ARG_SEPARATOR_FLAME_SENSOR_2].toInt();
+  separator_gas_sensor_1             = data.args[ARG_SEPARATOR_GAS_SENSOR_1].toInt();
+  separator_gas_sensor_2             = data.args[ARG_SEPARATOR_GAS_SENSOR_2].toInt();
+  separator_viscosity_sensor         = data.args[ARG_SEPARATOR_VISCOSITY_SENSOR].toInt();
+  separator_oil_valve_1              = data.args[ARG_SEPARATOR_OIL_VALVE_1].toInt();
+  separator_oil_valve_2              = data.args[ARG_SEPARATOR_OIL_VALVE_2].toInt();
+  separator_oil_pump                 = data.args[ARG_SEPARATOR_OIL_PUMP].toInt();
+  distillation_temp                  = data.args[ARG_DISTILLATION_TEMP].toFloat();
+  distillation_flame_sensor_3        = data.args[ARG_DISTILLATION_FLAME_SENSOR_3].toInt();
+  distillation_gas_valve_2           = data.args[ARG_DISTILLATION_GAS_VALVE_2].toFloat();
+  distillation_water_pump_2          = data.args[ARG_DISTILLATION_WATER_PUMP_2].toInt();
+  distillation_active_output         = data.args[ARG_DISTILLATION_ACTIVE_OUTPUT].toInt();
 
-  float pyro_temp = data.args[ARG_PYROLYSIS_TEMP].toFloat();
-  float pyro_gas_valve_1 = data.args[ARG_PYROLYSIS_GAS_VALVE_1].toFloat();
-  float sep_liquid_level = data.args[ARG_SEPARATOR_LIQUID_LEVEL].toFloat();
-  float dist_temp = data.args[ARG_DISTILLATION_TEMP].toFloat();
-  float dist_gas_valve_2 = data.args[ARG_DISTILLATION_GAS_VALVE_2].toFloat();
-  set_var_pyrolysis_temp(pyro_temp);
-  set_var_pyrolysis_gas_valve_1(pyro_gas_valve_1);
-  set_var_separator_liquid_level(sep_liquid_level);
-  set_var_distillation_temp(dist_temp);
-  set_var_distillation_gas_valve_2(dist_gas_valve_2);
+  set_var_pyrolysis_temp(pyrolysis_temp);
+  set_var_pyrolysis_gas_valve_1(pyrolysis_gas_valve_1);
+  set_var_separator_liquid_level(separator_liquid_level);
+  set_var_distillation_temp(distillation_temp);
+  set_var_distillation_gas_valve_2(distillation_gas_valve_2);
 
-  uint16_t sep_gas_sensor_2 = data.args[ARG_SEPARATOR_GAS_SENSOR_2].toInt();
-
-  const char *new_status = status(data.args[ARG_STATUS].c_str());
+  const char *new_status = states(data.args[ARG_STATUS].c_str());
   if (strcmp(lv_label_get_text(objects.status), new_status) != 0) {lv_label_set_text(objects.status, new_status);}
 
-  lv_label_set_text_fmt(objects.home_pyrolysis_temp_label,         "Pyrolysis Temp      : %.2f C",             pyro_temp);
-  lv_label_set_text_fmt(objects.home_separator_liquid_level_label, "Liquid Level           : %.2f %%",         sep_liquid_level);
-  lv_label_set_text_fmt(objects.home_distillation_temp_label,      "Distillation Temp  : %.2f C",              dist_temp);
-  lv_label_set_text_fmt(objects.home_separator_gas_sensor_2_label, "Gas Leak : %d ppm (%s)",                   sep_gas_sensor_2, gas_2_state(sep_gas_sensor_2));
-
-  lv_label_set_text_fmt(objects.pyrolysis_temp_label,              "%.0f C",                                   pyro_temp);
-  lv_label_set_text_fmt(objects.pyrolysis_flame_sensor_1_label,    "Flame Sensor                 : %s",        on_off(data.args[ARG_PYROLYSIS_FLAME_SENSOR_1].toInt()));
-  lv_label_set_text_fmt(objects.pyrolysis_gas_valve_1_label,       "Gas Valve                      : %.2f %%", pyro_gas_valve_1);
-  lv_label_set_text_fmt(objects.pyrolysis_water_pump_1_label,      "Water Pump                   : %s",        on_off(data.args[ARG_PYROLYSIS_WATER_PUMP_1].toInt()));
-
-  lv_label_set_text_fmt(objects.separator_liquid_level_label,      "Liquid Level %.2f %%",                     sep_liquid_level);
-  lv_label_set_text_fmt(objects.separator_flame_sensor_2_label,    "Flame %s",                                 on_off(data.args[ARG_SEPARATOR_FLAME_SENSOR_2].toInt()));
-  lv_label_set_text_fmt(objects.separator_gas_sensor_1_label,      "Inner Gas %s",                             gas_1_state(data.args[ARG_SEPARATOR_GAS_SENSOR_1].toInt()));
-  lv_label_set_text_fmt(objects.separator_gas_sensor_2_label,      "Gas Leak : %d ppm (%s)",                   sep_gas_sensor_2, gas_2_state(sep_gas_sensor_2));
-  lv_label_set_text_fmt(objects.separator_viscosity_sensor_label,  "Viscosity Detect           : %s",          viscosity_state(data.args[ARG_SEPARATOR_VISCOSITY_SENSOR].toInt()));
-  lv_label_set_text_fmt(objects.separator_oil_valve_1_label,       "Drain Valve %s",                           on_off(data.args[ARG_SEPARATOR_OIL_VALVE_1].toInt()));
-  lv_label_set_text_fmt(objects.separator_oil_valve_2_label,       "Oil Valve %s",                             on_off(data.args[ARG_SEPARATOR_OIL_VALVE_2].toInt()));
-  lv_label_set_text_fmt(objects.separator_oil_pump_label,          "Transfer Pump %s",                         on_off(data.args[ARG_SEPARATOR_OIL_PUMP].toInt()));
-
-  lv_label_set_text_fmt(objects.distillation_temp_label,           "%.0f C",                                   dist_temp);
-  lv_label_set_text_fmt(objects.distillation_flame_sensor_3_label, "Flame Sensor                 : %s",        on_off(data.args[ARG_DISTILLATION_FLAME_SENSOR_3].toInt()));
-  lv_label_set_text_fmt(objects.distillation_gas_valve_2_label,    "Gas Valve                      : %.2f %%", dist_gas_valve_2);
-  lv_label_set_text_fmt(objects.distillation_water_pump_2_label,   "Water Pump                   : %s",        on_off(data.args[ARG_DISTILLATION_WATER_PUMP_2].toInt()));
-  lv_label_set_text_fmt(objects.distillation_active_output_label,  "Active Output: %s",                        output_state(data.args[ARG_DISTILLATION_ACTIVE_OUTPUT].toInt()));
+  if (pyrolysis_temp != last_pyrolysis_temp)
+    {lv_label_set_text_fmt(objects.home_pyrolysis_temp_label,         "Pyrolysis Temp      : %.2f C",             pyrolysis_temp);}
+  if (separator_liquid_level != last_separator_liquid_level)
+    {lv_label_set_text_fmt(objects.home_separator_liquid_level_label, "Liquid Level           : %.2f %%",         separator_liquid_level);}
+  if (distillation_temp != last_distillation_temp)
+    {lv_label_set_text_fmt(objects.home_distillation_temp_label,      "Distillation Temp  : %.2f C",              distillation_temp);}
+  if (separator_gas_sensor_2 != last_separator_gas_sensor_2)
+    {lv_label_set_text_fmt(objects.home_separator_gas_sensor_2_label, "Gas Leak : %d ppm (%s)",                   separator_gas_sensor_2, gas_2_state(separator_gas_sensor_2));}
+  if (pyrolysis_temp != last_pyrolysis_temp)
+    {lv_label_set_text_fmt(objects.pyrolysis_temp_label,              "%.0f C",                                   pyrolysis_temp);}
+  if (pyrolysis_flame_sensor_1 != last_pyrolysis_flame_sensor_1)
+    {lv_label_set_text_fmt(objects.pyrolysis_flame_sensor_1_label,    "Flame Sensor                 : %s",        on_off(pyrolysis_flame_sensor_1));}
+  if (pyrolysis_gas_valve_1 != last_pyrolysis_gas_valve_1)
+    {lv_label_set_text_fmt(objects.pyrolysis_gas_valve_1_label,       "Gas Valve                      : %.2f %%", pyrolysis_gas_valve_1);}
+  if (pyrolysis_water_pump_1 != last_pyrolysis_water_pump_1)
+    {lv_label_set_text_fmt(objects.pyrolysis_water_pump_1_label,      "Water Pump                   : %s",        on_off(pyrolysis_water_pump_1));}
+  if (separator_liquid_level != last_separator_liquid_level)
+    {lv_label_set_text_fmt(objects.separator_liquid_level_label,      "Liquid Level %.2f %%",                     separator_liquid_level);}
+  if (separator_flame_sensor_2 != last_separator_flame_sensor_2)
+    {lv_label_set_text_fmt(objects.separator_flame_sensor_2_label,    "Flame %s",                                 on_off(separator_flame_sensor_2));}
+  if (separator_gas_sensor_1 != last_separator_gas_sensor_1)
+    {lv_label_set_text_fmt(objects.separator_gas_sensor_1_label,      "Inner Gas %s",                             gas_1_state(separator_gas_sensor_1));}
+  if (separator_gas_sensor_2 != last_separator_gas_sensor_2)
+    {lv_label_set_text_fmt(objects.separator_gas_sensor_2_label,      "Gas Leak : %d ppm (%s)",                   separator_gas_sensor_2, gas_2_state(separator_gas_sensor_2));}
+  if (separator_viscosity_sensor != last_separator_viscosity_sensor)
+    {lv_label_set_text_fmt(objects.separator_viscosity_sensor_label,  "Viscosity Detect           : %s",          viscosity_state(separator_viscosity_sensor));}
+  if (separator_oil_valve_1 != last_separator_oil_valve_1)
+    {lv_label_set_text_fmt(objects.separator_oil_valve_1_label,       "Drain Valve %s",                           on_off(separator_oil_valve_1));}
+  if (separator_oil_valve_2 != last_separator_oil_valve_2)
+    {lv_label_set_text_fmt(objects.separator_oil_valve_2_label,       "Oil Valve %s",                             on_off(separator_oil_valve_2));}
+  if (separator_oil_pump != last_separator_oil_pump)
+    {lv_label_set_text_fmt(objects.separator_oil_pump_label,          "Transfer Pump %s",                         on_off(separator_oil_pump));}
+  if (distillation_temp != last_distillation_temp)
+    {lv_label_set_text_fmt(objects.distillation_temp_label,           "%.0f C",                                   distillation_temp);}
+  if (distillation_flame_sensor_3 != last_distillation_flame_sensor_3)
+    {lv_label_set_text_fmt(objects.distillation_flame_sensor_3_label, "Flame Sensor                 : %s",        on_off(distillation_flame_sensor_3));}
+  if (distillation_gas_valve_2 != last_distillation_gas_valve_2)
+    {lv_label_set_text_fmt(objects.distillation_gas_valve_2_label,    "Gas Valve                      : %.2f %%", distillation_gas_valve_2);}
+  if (distillation_water_pump_2 != last_distillation_water_pump_2)
+    {lv_label_set_text_fmt(objects.distillation_water_pump_2_label,   "Water Pump                   : %s",        on_off(distillation_water_pump_2));}
+  if (distillation_active_output != last_distillation_active_output)
+    {lv_label_set_text_fmt(objects.distillation_active_output_label,  "Active Output: %s",                        output_state(distillation_active_output));}
+  
+  last_pyrolysis_temp                = pyrolysis_temp;
+  last_pyrolysis_flame_sensor_1      = pyrolysis_flame_sensor_1;
+  last_pyrolysis_gas_valve_1         = pyrolysis_gas_valve_1;
+  last_pyrolysis_water_pump_1        = pyrolysis_water_pump_1;
+  last_separator_liquid_level        = separator_liquid_level;
+  last_separator_flame_sensor_2      = separator_flame_sensor_2;
+  last_separator_gas_sensor_1        = separator_gas_sensor_1;
+  last_separator_gas_sensor_2        = separator_gas_sensor_2;
+  last_separator_viscosity_sensor    = separator_viscosity_sensor;
+  last_separator_oil_valve_1         = separator_oil_valve_1;
+  last_separator_oil_valve_2         = separator_oil_valve_2;
+  last_separator_oil_pump            = separator_oil_pump;
+  last_distillation_temp             = distillation_temp;
+  last_distillation_flame_sensor_3   = distillation_flame_sensor_3;
+  last_distillation_gas_valve_2      = distillation_gas_valve_2;
+  last_distillation_water_pump_2     = distillation_water_pump_2;
+  last_distillation_active_output    = distillation_active_output;
 }
 
 void setup()
